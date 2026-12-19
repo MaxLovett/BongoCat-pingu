@@ -51,8 +51,8 @@ pub(crate) fn input_bindings_for_model(
     // them to the same keyboard mapping as the "standard"/"keyboard" presets;
     // each key still has to survive the artwork check below, so a model without
     // assets for a side simply reacts to nothing on that side.
-    let keyboard_model =
-        origin == ModelOrigin::Installed || matches!(model_id, "standard" | "keyboard");
+    let keyboard_model = origin == ModelOrigin::Installed
+        || matches!(model_id, "standard" | "keyboard" | "pingu-classic");
     let mut key_hands = BTreeMap::new();
     if keyboard_model {
         // Every key of the standard 104/105-key layout belongs to the left hand

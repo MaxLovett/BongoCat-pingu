@@ -6,7 +6,7 @@ use super::Application;
 use crate::ApplicationError;
 use crate::app_log::{ApplicationLogContext, ApplicationLogEvent};
 use crate::model_identity::{config_source_from_model, model_origin_from_config};
-use crate::model_listing::STANDARD_PRESET_MODEL_ID;
+use crate::model_listing::{DEFAULT_STARTUP_PRESET_MODEL_ID, STANDARD_PRESET_MODEL_ID};
 use bongocat_config::ModelIdentity;
 use bongocat_model::{ModelId, ModelOrigin};
 
@@ -34,10 +34,14 @@ impl Application {
             )
         });
         let Some((id, origin)) = configured else {
-            // No configured selection: the standard preset is the default model.
-            return self
-                .prepare_model(ModelOrigin::Preset, self.standard_preset_id().as_str())
-                .map(|_| ());
+            // No configured selection: default to Pingu Classic on first launch,
+            // falling back to standard if the default preset cannot be prepared.
+            return match self.prepare_model(ModelOrigin::Preset, DEFAULT_STARTUP_PRESET_MODEL_ID) {
+                Ok(_) => Ok(()),
+                Err(_) => self
+                    .prepare_model(ModelOrigin::Preset, self.standard_preset_id().as_str())
+                    .map(|_| ()),
+            };
         };
         let configured_selection = match ModelId::parse(id) {
             Ok(id) => (origin, id),

@@ -103,8 +103,8 @@ fn shared_custom_model_fixtures_match_product_parser_contract() {
 }
 
 #[test]
-fn prepares_all_three_preset_packages() {
-    for mode in ["standard", "keyboard", "gamepad"] {
+fn prepares_all_preset_packages() {
+    for mode in ["standard", "keyboard", "gamepad", "pingu-classic"] {
         let root = repository_root().join("resources/models").join(mode);
         let prepared = PreparedModel::prepare(
             ModelId::parse(mode).expect("model id"),
@@ -142,7 +142,7 @@ fn prepares_all_three_preset_packages() {
 
 #[test]
 fn preset_sidecars_pass_product_contract_validation() {
-    for mode in ["standard", "keyboard", "gamepad"] {
+    for mode in ["standard", "keyboard", "gamepad", "pingu-classic"] {
         let model = PreparedModel::prepare(
             ModelId::parse(mode).expect("model id"),
             repository_root().join("resources/models").join(mode),
@@ -150,7 +150,13 @@ fn preset_sidecars_pass_product_contract_validation() {
         )
         .expect("preset sidecars must be valid");
         assert!(model.index().display_info.is_some());
-        assert!(!model.index().expressions.is_empty());
+        if mode == "pingu-classic" {
+            assert!(model.index().expressions.is_empty());
+            assert!(model.index().motion_groups.is_empty());
+            assert_eq!(model.index().textures.len(), 1);
+        } else {
+            assert!(!model.index().expressions.is_empty());
+        }
         assert!(
             model
                 .index()

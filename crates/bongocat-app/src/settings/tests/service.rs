@@ -447,7 +447,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
 
     let initial = client.read_snapshot_blocking().expect("initial snapshot");
     let initial_config_revision = initial.config_revision.expect("config revision");
-    assert_eq!(initial.model_catalog.entries.len(), 3);
+    assert_eq!(initial.model_catalog.entries.len(), 4);
     assert!(initial.model_catalog.error.is_none());
     assert!(initial.model_catalog.entries.iter().all(|entry| {
         entry.origin == SettingsModelOrigin::BuiltIn
@@ -462,6 +462,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
             .collect::<Vec<_>>(),
         vec![
             ("standard", Some(SettingsModelMode::Standard)),
+            ("pingu-classic", Some(SettingsModelMode::Standard)),
             ("keyboard", Some(SettingsModelMode::Keyboard)),
             ("gamepad", Some(SettingsModelMode::Gamepad)),
         ]

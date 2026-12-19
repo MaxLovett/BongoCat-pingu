@@ -162,7 +162,7 @@ fn all_preset_models_expose_the_automatic_effect_parameter_contract() {
         ModelPackageLimits::default(),
     )
     .expect("preset catalog");
-    for id in ["standard", "keyboard", "gamepad"] {
+    for id in ["standard", "keyboard", "gamepad", "pingu-classic"] {
         let committed = catalog
             .load(&ModelId::parse(id).expect("model id"))
             .expect("preset model");
@@ -188,7 +188,7 @@ fn all_preset_models_expose_the_automatic_effect_parameter_contract() {
             model
                 .apply_automatic_effects(std::time::Duration::from_secs(1), -1.0)
                 .expect("automatic effects"),
-            7,
+            if id == "pingu-classic" { 3 } else { 7 },
             "{id} automatic effect count"
         );
         let breath = model

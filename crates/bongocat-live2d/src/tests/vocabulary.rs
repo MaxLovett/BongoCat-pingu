@@ -734,7 +734,7 @@ fn key_image_inventory_lists_exactly_the_assets_the_renderer_loads() {
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/models");
     let catalog = PresetModelCatalog::open(&root, ModelPackageLimits::default()).expect("catalog");
-    for id in ["standard", "keyboard", "gamepad"] {
+    for id in ["standard", "keyboard", "gamepad", "pingu-classic"] {
         let model = catalog
             .load(&bongocat_model::ModelId::parse(id).expect("model id"))
             .expect("preset model");
@@ -992,14 +992,18 @@ fn preset_models_expose_valid_background_assets() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/models");
     let catalog = PresetModelCatalog::open(&root, ModelPackageLimits::default())
         .expect("preset model catalog");
-    for id in ["standard", "keyboard", "gamepad"] {
+    for id in ["standard", "keyboard", "gamepad", "pingu-classic"] {
         let model = catalog
             .load(&bongocat_model::ModelId::parse(id).expect("model id"))
             .expect("preset model");
         let background = load_background_asset(model.root())
             .expect("background can be decoded")
             .expect("preset background");
-        assert_eq!(background.width, 612);
-        assert_eq!(background.height, 354);
+        let size = if id == "pingu-classic" {
+            (1224, 708)
+        } else {
+            (612, 354)
+        };
+        assert_eq!((background.width, background.height), size);
     }
 }

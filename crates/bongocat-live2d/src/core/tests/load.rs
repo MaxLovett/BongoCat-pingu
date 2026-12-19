@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn all_preset_models_produce_stable_drawable_snapshots() {
-    for id in ["standard", "keyboard", "gamepad"] {
+    for id in ["standard", "keyboard", "gamepad", "pingu-classic"] {
         let committed = preset_model(id);
         let mut model = crate::Live2dModel::load(&committed).expect("load Cubism model");
         let mut first = model.update_and_snapshot().expect("first snapshot");
@@ -29,7 +29,7 @@ fn all_preset_models_produce_stable_drawable_snapshots() {
 
 #[test]
 fn preset_core_models_survive_repeated_load_update_and_drop_cycles() {
-    for id in ["standard", "keyboard", "gamepad"] {
+    for id in ["standard", "keyboard", "gamepad", "pingu-classic"] {
         let committed = preset_model(id);
         let moc_path = committed.root().join(&committed.index().moc);
         for _ in 0..100 {
