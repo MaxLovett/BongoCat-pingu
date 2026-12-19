@@ -524,9 +524,14 @@ mod tests {
 
     #[test]
     fn every_preset_model_prepares_render_resources() {
-        for id in ["standard", "keyboard", "gamepad"] {
+        for id in ["standard", "keyboard", "gamepad", "pingu-classic"] {
             let resources = prepare_render_resources(&preset_model(id)).expect("render resources");
             assert!(!resources.textures.is_empty());
+            if id == "pingu-classic" {
+                assert_eq!(resources.textures.len(), 1);
+                assert_eq!(resources.key_assets.len(), 62);
+                assert!(resources.background.is_some());
+            }
         }
     }
 

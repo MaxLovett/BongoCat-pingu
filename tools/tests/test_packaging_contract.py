@@ -17,6 +17,7 @@ Those were the guarantees the deleted `scripts/` and `windows/installer/BongoCat
 used to enforce by construction.
 """
 
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -427,8 +428,25 @@ class MacosBundleTests(unittest.TestCase):
 
     def test_bundle_is_rejected_when_the_resources_are_missing(self):
         source = read(PACKAGER)
-        self.assertIn('const PRESET_MODELS: [&str; 3] = ["standard", "keyboard", "gamepad"];', source)
+        self.assertIn('const PRESET_MODELS: [&str; 4] = ["standard", "keyboard", "gamepad", "pingu-classic"];', source)
+        self.assertIn("for model in standard keyboard gamepad pingu-classic; do", read(RELEASE_WORKFLOW))
         self.assertIn("fn verify_app_bundle(", source)
+
+    def test_pingu_classic_runtime_package_is_complete(self):
+        model = ROOT / "resources" / "models" / "pingu-classic"
+        files = {path.relative_to(model).as_posix() for path in model.rglob("*") if path.is_file()}
+        keys = {name for name in files if re.fullmatch(r"resources/left-keys/[^/]+[.]png", name)}
+        self.assertEqual(len(keys), 62)
+        self.assertEqual(files - keys, {
+            "pingu-classic.model3.json", "pingu-classic.cdi3.json", "pingu-classic.moc3",
+            "pingu-classic.1024/texture_00.png", "resources/background.png", "resources/cover.png",
+        })
+        moc = (model / "pingu-classic.moc3").read_bytes()
+        self.assertEqual(len(moc), 106880)
+        self.assertEqual(
+            hashlib.sha256(moc).hexdigest(),
+            "fdacaffac5f2b8be229d81dc33fbb4fc82a47ae3601b409f763a63c20603e684",
+        )
 
     def test_disk_image_wraps_the_packaged_bundle(self):
         source = read(PACKAGER)

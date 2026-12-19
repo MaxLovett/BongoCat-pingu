@@ -419,3 +419,31 @@ fn a_physics_setting_without_an_output_is_skipped_while_the_others_run() {
         "the driven setting beside an inert one must still run: {output}"
     );
 }
+
+#[test]
+fn pingu_classic_loads_both_click_highlights_and_drives_a_frame() {
+    use bongocat_model::{ModelId, ModelPackageLimits, PresetModelCatalog};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/models");
+    let committed = PresetModelCatalog::open(root, ModelPackageLimits::default())
+        .expect("catalog")
+        .load(&ModelId::parse("pingu-classic").expect("id"))
+        .expect("preset");
+    let mut model = Live2dModel::load(&committed).expect("load Pingu");
+    let idle = model.update_and_snapshot().expect("idle");
+    assert_eq!(idle.drawables.len(), 14);
+    for button in [
+        ProductParameter::MouseLeftDown,
+        ProductParameter::MouseRightDown,
+    ] {
+        model.set_normalized_parameter(button, 1.0).expect("press");
+    }
+    let pressed = model.update_and_snapshot().expect("pressed");
+    assert_eq!(
+        idle.drawables
+            .iter()
+            .zip(&pressed.drawables)
+            .filter(|(before, after)| before.opacity == 0.0 && after.opacity == 1.0)
+            .count(),
+        2
+    );
+}

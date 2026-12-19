@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### ✨ Features
+
+- Added Pingu Classic to the built-in model library as the first-run default model with keyboard and mouse button highlights.
+
 ## 2.4.1 - 2026-10-28
 
 ### 🎨 Interface

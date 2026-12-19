@@ -3,6 +3,59 @@
 use super::*;
 
 #[test]
+fn unconfigured_startup_defaults_to_pingu_classic_preset() {
+    let base = tempdir().expect("temp directory");
+    let layout = StorageLayout::under(base.path(), BUILD_ENVIRONMENT);
+    let presets = base.path().join("presets");
+    // Copy the real pingu-classic core files (skipping the 62 2x key PNGs so
+    // unoptimized debug builds stay well inside RUNTIME_TIMEOUT under parallel CI).
+    let src = repository_preset_root().join("pingu-classic");
+    let dst = presets.join("pingu-classic");
+    std::fs::create_dir_all(dst.join("pingu-classic.1024")).expect("texture dir");
+    for rel in [
+        "pingu-classic.model3.json",
+        "pingu-classic.moc3",
+        "pingu-classic.cdi3.json",
+        "pingu-classic.1024/texture_00.png",
+    ] {
+        std::fs::copy(src.join(rel), dst.join(rel)).expect("copy pingu core file");
+    }
+    let mut application =
+        Application::start_with_layout_internal(layout, presets.as_path(), true, Language::English)
+            .expect("start rendering application");
+    assert_eq!(application.config().model.selected_model, None);
+    application
+        .restore_startup_model()
+        .expect("default startup model prepares");
+    let consumer = application
+        .take_render_consumer()
+        .expect("take render consumer");
+    let frame = wait_for_any_model_commit_frame(&consumer);
+    let token = frame.model_commit.expect("startup commit token");
+    consumer
+        .report_model_commit(ModelCommitFeedback {
+            token,
+            outcome: ModelCommitOutcome::Prepared,
+        })
+        .expect("commit default startup model");
+    application
+        .runtime_client()
+        .wait_for_command(token.command_sequence, RUNTIME_TIMEOUT)
+        .expect("default startup model activation");
+    assert_eq!(
+        application
+            .runtime_client()
+            .snapshot()
+            .active_model
+            .as_ref()
+            .map(|model| model.id.as_str()),
+        Some("pingu-classic")
+    );
+    assert_eq!(application.active_model_origin(), Some(ModelOrigin::Preset));
+    application.shutdown().expect("clean shutdown");
+}
+
+#[test]
 fn missing_selected_model_falls_back_to_the_standard_preset_at_startup() {
     let base = tempdir().expect("temp directory");
     let layout = StorageLayout::under(base.path(), BUILD_ENVIRONMENT);
@@ -153,14 +206,15 @@ fn model_catalog_lists_presets_in_mode_order_then_installed_models_in_import_ord
 
     assert_eq!(
         catalog_ids(&application),
-        vec!["standard", "keyboard", "gamepad"],
-        "the presets are the three modes, in mode order"
+        vec!["standard", "pingu-classic", "keyboard", "gamepad"],
+        "presets are grouped by mode, original first"
     );
 
     let first = import_one(&mut application, "第一只猫", source.clone());
     let second = import_one(&mut application, "第二只猫", source);
     let imported = vec![
         "standard".to_owned(),
+        "pingu-classic".to_owned(),
         "keyboard".to_owned(),
         "gamepad".to_owned(),
         first.id().as_str().to_owned(),
@@ -187,6 +241,7 @@ fn model_catalog_lists_presets_in_mode_order_then_installed_models_in_import_ord
         catalog_ids(&restarted),
         vec![
             "standard".to_owned(),
+            "pingu-classic".to_owned(),
             "keyboard".to_owned(),
             "gamepad".to_owned(),
             second.id().as_str().to_owned(),
@@ -218,6 +273,7 @@ fn hand_copied_model_lands_after_the_imports_in_id_order() {
         catalog_ids(&application),
         vec![
             "standard".to_owned(),
+            "pingu-classic".to_owned(),
             "keyboard".to_owned(),
             "gamepad".to_owned(),
             imported.id().as_str().to_owned(),
@@ -230,20 +286,26 @@ fn hand_copied_model_lands_after_the_imports_in_id_order() {
 
 #[test]
 fn installed_duplicate_selection_persists_its_origin_across_restart() {
+    for id in ["standard", "pingu-classic"] {
+        check_duplicate_selection(id);
+    }
+}
+
+fn check_duplicate_selection(id: &str) {
     let base = tempdir().expect("temp directory");
     let layout = StorageLayout::under(base.path(), BUILD_ENVIRONMENT);
-    seed_installed_model(&layout.models, "standard");
+    seed_installed_model(&layout.models, id);
     let mut application =
         Application::start_with_layout(layout.clone()).expect("start application");
     let selected = application
-        .select_model(ModelOrigin::Installed, "standard")
+        .select_model(ModelOrigin::Installed, id)
         .expect("select installed duplicate");
     assert_eq!(
         selected
             .active_model
             .as_ref()
             .map(|model| model.id.as_str()),
-        Some("standard")
+        Some(id)
     );
     assert_eq!(
         application.active_model_origin(),
@@ -252,7 +314,7 @@ fn installed_duplicate_selection_persists_its_origin_across_restart() {
     assert_eq!(
         application.config().model.selected_model,
         Some(ModelIdentity {
-            id: "standard".to_owned(),
+            id: id.to_owned(),
             source: ModelSource::Imported,
         })
     );
@@ -262,12 +324,12 @@ fn installed_duplicate_selection_persists_its_origin_across_restart() {
     assert_eq!(
         restarted.config().model.selected_model,
         Some(ModelIdentity {
-            id: "standard".to_owned(),
+            id: id.to_owned(),
             source: ModelSource::Imported,
         })
     );
     restarted
-        .select_model(ModelOrigin::Installed, "standard")
+        .select_model(ModelOrigin::Installed, id)
         .expect("reload installed duplicate");
     assert_eq!(
         restarted.active_model_origin(),

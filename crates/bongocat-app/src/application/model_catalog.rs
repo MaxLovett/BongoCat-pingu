@@ -22,10 +22,8 @@ impl Application {
     /// Every model the Model library page can show, in the order the page shows them:
     /// the build's presets first, then the models the user imported.
     ///
-    /// The presets are the three input modes the build ships, and the page
-    /// lists them in mode order — Standard, Keyboard, Gamepad. Their ids are
-    /// `standard`, `keyboard` and `gamepad`, so sorting them by id would run
-    /// the page backwards. See
+    /// Presets are grouped by mode (Standard, Keyboard, Gamepad), with
+    /// the original preset first in each group. See
     /// [`preset_model_order`](crate::model_listing::preset_model_order).
     ///
     /// The imported models follow, in the order they were imported: the

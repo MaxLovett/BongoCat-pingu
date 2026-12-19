@@ -1,16 +1,15 @@
 //! Where a model sits on the Model library page, and which input mode it belongs
 //! to.
 //!
-//! The build ships one preset per input mode and the user imports their own, so
-//! both facts are decided here from the same mode list the import path uses: a
-//! mode added upstream reaches the page order, the badges and the import dialog
-//! together.
 
 use bongocat_config::{ImportedModelMetadata, ModelInputMode};
 use bongocat_model_store::{ModelStoreInputMode, MverInputMode};
 
 /// The preset model that is always available as the final startup fallback.
 pub(crate) const STANDARD_PRESET_MODEL_ID: &str = "standard";
+
+/// The preset model activated on first launch when no model has been chosen yet.
+pub(crate) const DEFAULT_STARTUP_PRESET_MODEL_ID: &str = "pingu-classic";
 
 pub(crate) const fn model_input_mode_from_mver(mode: MverInputMode) -> ModelInputMode {
     match mode {
@@ -30,34 +29,26 @@ pub(crate) const fn model_input_mode_from_store(mode: ModelStoreInputMode) -> Mo
 
 pub(crate) fn preset_model_input_mode(id: &str) -> Option<ModelInputMode> {
     match id {
-        "standard" => Some(ModelInputMode::Standard),
+        "standard" | "pingu-classic" => Some(ModelInputMode::Standard),
         "keyboard" => Some(ModelInputMode::Keyboard),
         "gamepad" => Some(ModelInputMode::Gamepad),
         _ => None,
     }
 }
 
-/// Where a preset model sits on the Model library page: the position of the input mode
-/// it belongs to.
-///
-/// The build ships one preset per mode, and the modes already declare their own
-/// order — [`MverInputMode::ALL`] is Standard, Keyboard, Gamepad, and that order
-/// is part of the settings contract because it is the order a conversion
-/// reports and titles its models in. Reading it here rather than repeating the
-/// three ids keeps one list of modes instead of two that can drift.
-///
-/// The page has to read it at all because the ids are `standard`, `keyboard`
-/// and `gamepad`: ordering by id puts Gamepad first and Standard last, which is
-/// the reverse of the mode order a user expects.
-///
-/// A preset whose id is not one of the modes — a package a developer dropped
-/// into the catalog root, or one a later build adds before this list learns
-/// about it — is not part of that order, so it sorts after every mode.
-pub(crate) fn preset_model_order(id: &str) -> usize {
-    MverInputMode::ALL
+/// Group presets by input mode. Keep the original first within each mode.
+/// Unknown packages follow the built-ins, with ties sorted by id by the caller.
+pub(crate) fn preset_model_order(id: &str) -> (usize, usize) {
+    let input = preset_model_input_mode(id);
+    let mode = MverInputMode::ALL
         .iter()
-        .position(|mode| mode.as_str() == id)
-        .unwrap_or(MverInputMode::ALL.len())
+        .position(|mode| Some(model_input_mode_from_mver(*mode)) == input)
+        .unwrap_or(MverInputMode::ALL.len());
+    let variant = match id {
+        "pingu-classic" => 1,
+        _ => 0,
+    };
+    (mode, variant)
 }
 
 /// Where an installed model sits on the Model library page: the order the user

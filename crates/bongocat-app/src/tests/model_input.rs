@@ -201,7 +201,7 @@ fn keyboard_models_bind_every_drawable_key_of_the_standard_layout() {
             (0xe5, true, "every keyboard model ships ShiftRight.png"),
             (0xe6, true, "every keyboard model ships AltRight.png"),
             (0xe7, true, "MetaRight.png is not shipped, Meta.png is"),
-            (0x37, false, "no shipped model draws Dot.png"),
+            (0x37, false, "these models have no Dot.png"),
             (0x46, false, "no shipped model draws PrintScreen.png"),
             (0x53, false, "no shipped model draws NumLock.png"),
             (0x63, false, "keypad . has no artwork to fall back to"),
@@ -931,4 +931,39 @@ fn a_chord_draws_one_overlay_per_key_with_the_newest_on_top() {
     );
 
     application.shutdown().expect("clean shutdown");
+}
+
+#[test]
+fn pingu_preset_binds_all_its_artwork_and_keeps_same_named_import_separate() {
+    let id = "pingu-classic";
+    let images = shipped_key_images(id);
+    let preset = input_bindings_for_model(ModelOrigin::Preset, id, &images);
+    let imported =
+        input_bindings_for_model(ModelOrigin::Installed, id, &shipped_key_images("keyboard"));
+    for usage in [0x2c, 0x14, 0x1d, 0x28, 0x1e, 0x36, 0x37] {
+        assert_eq!(
+            preset.hand_for(PhysicalKey::from_hid_usage(usage)),
+            Some(HandSide::Left)
+        );
+    }
+    for usage in 0x4f..=0x52 {
+        let key = PhysicalKey::from_hid_usage(usage);
+        assert_eq!(preset.hand_for(key), None);
+        assert_eq!(imported.hand_for(key), Some(HandSide::Right));
+    }
+    let names = images.names(KeySide::Left);
+    assert_eq!(names.len(), 62);
+    let reachable = adapter_keyboard_usages()
+        .into_iter()
+        .filter(|&usage| {
+            preset.hand_for(PhysicalKey::from_hid_usage(usage)) == Some(HandSide::Left)
+        })
+        .filter_map(|usage| {
+            bongocat_live2d_render::key_name_candidates(usage)
+                .into_iter()
+                .find(|name| names.contains(*name))
+        })
+        .map(str::to_owned)
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(&reachable, names);
 }

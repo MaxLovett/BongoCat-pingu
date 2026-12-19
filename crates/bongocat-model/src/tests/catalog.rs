@@ -9,7 +9,7 @@ fn preset_catalog_is_the_only_path_from_bundled_resources_to_committed_models() 
         ModelPackageLimits::default(),
     )
     .expect("preset catalog");
-    for id in ["standard", "keyboard", "gamepad"] {
+    for id in ["standard", "keyboard", "gamepad", "pingu-classic"] {
         let model = catalog
             .load(&ModelId::parse(id).expect("model id"))
             .expect("committed preset");
